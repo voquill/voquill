@@ -47,6 +47,7 @@ import {
   OpenAIGenerateTextRepo,
   OpenLLMGenerateTextRepo,
   OpenRouterGenerateTextRepo,
+  WorldRouterGenerateTextRepo,
 } from "./generate-text.repo";
 import { BaseHotkeyRepo, LocalHotkeyRepo } from "./hotkey.repo";
 import {
@@ -74,6 +75,7 @@ import {
   OpenLLMModelProviderRepo,
   OpenRouterModelProviderRepo,
   SpeachesModelProviderRepo,
+  WorldRouterModelProviderRepo,
   XaiModelProviderRepo,
 } from "./model-provider.repo";
 import { CloudNoteRepo } from "./cloud-note.repo";
@@ -395,6 +397,12 @@ const getGenTextRepoInternal = ({
         prefs.apiKeyValue,
         prefs.postProcessingModel,
       );
+    } else if (prefs.provider === "worldrouter") {
+      getLogger().verbose("Configuring WorldRouter repo for generate text");
+      repo = new WorldRouterGenerateTextRepo(
+        prefs.apiKeyValue,
+        prefs.postProcessingModel,
+      );
     } else {
       getLogger().verbose("Configuring Groq repo for generate text");
       repo = new GroqGenerateTextRepo(
@@ -563,6 +571,8 @@ export const getModelProviderRepo = (
       return new OpenLLMModelProviderRepo();
     case "atlascloud":
       return new AtlasCloudModelProviderRepo();
+    case "worldrouter":
+      return new WorldRouterModelProviderRepo();
     case "deepseek":
       return new DeepSeekModelProviderRepo();
     case "gemini":
