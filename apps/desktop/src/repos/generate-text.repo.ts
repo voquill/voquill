@@ -19,6 +19,8 @@ import {
   CHEAPER_INFERENCE_DEFAULT_MODEL,
   ATLAS_CLOUD_BASE_URL,
   ATLAS_CLOUD_DEFAULT_MODEL,
+  MORSE_BASE_URL,
+  MORSE_DEFAULT_MODEL,
   deepseekGenerateTextResponse,
   deepseekStreamChat,
   DeepseekModel,
@@ -611,6 +613,47 @@ export class AtlasCloudGenerateTextRepo extends BaseGenerateTextRepo {
     yield* openaiStreamChat({
       apiKey: this.apiKey,
       baseUrl: ATLAS_CLOUD_BASE_URL,
+      model: this.model,
+      input,
+      customFetch: tauriFetch,
+    });
+  }
+}
+
+export class MorseGenerateTextRepo extends BaseGenerateTextRepo {
+  private apiKey: string;
+  private model: string;
+
+  constructor(apiKey: string, model: string | null) {
+    super();
+    this.apiKey = apiKey;
+    this.model = model ?? MORSE_DEFAULT_MODEL;
+  }
+
+  async generateText(input: GenerateTextInput): Promise<GenerateTextOutput> {
+    const response = await openaiGenerateTextResponse({
+      baseUrl: MORSE_BASE_URL,
+      apiKey: this.apiKey,
+      model: this.model,
+      prompt: input.prompt,
+      system: input.system ?? undefined,
+      jsonResponse: input.jsonResponse,
+      customFetch: tauriFetch,
+    });
+
+    return {
+      text: response.text,
+      metadata: {
+        postProcessingMode: "api",
+        inferenceDevice: "API • Morse",
+      },
+    };
+  }
+
+  async *streamChat(input: LlmChatInput): AsyncGenerator<LlmStreamEvent> {
+    yield* openaiStreamChat({
+      apiKey: this.apiKey,
+      baseUrl: MORSE_BASE_URL,
       model: this.model,
       input,
       customFetch: tauriFetch,
