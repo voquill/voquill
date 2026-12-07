@@ -3,16 +3,40 @@ use crate::platform::keyboard::{
     setup_listener_process, update_grab_hotkey_state, GrabDecision, GrabHotkeyState,
     KeyboardEventPayload, WireEventKind,
 };
-use rdev::{Event, EventType};
+use core_graphics::event::CGEventFlags;
+use rdev::{Event, EventType, Key as RdevKey};
 use std::cell::RefCell;
 use std::collections::HashMap;
 
+const HID_SYSTEM_STATE: i32 = 1;
+
 extern "C" {
     fn CGEventSourceKeyState(state_id: i32, key: u16) -> bool;
+    fn CGEventSourceFlagsState(state_id: i32) -> u64;
 }
 
+fn modifier_flag(key_code: u32) -> Option<CGEventFlags> {
+    match rdev::key_from_code(key_code as u16) {
+        RdevKey::ShiftLeft | RdevKey::ShiftRight => Some(CGEventFlags::CGEventFlagShift),
+        RdevKey::ControlLeft | RdevKey::ControlRight => Some(CGEventFlags::CGEventFlagControl),
+        RdevKey::Alt | RdevKey::AltGr => Some(CGEventFlags::CGEventFlagAlternate),
+        RdevKey::MetaLeft | RdevKey::MetaRight => Some(CGEventFlags::CGEventFlagCommand),
+        RdevKey::Function => Some(CGEventFlags::CGEventFlagSecondaryFn),
+        _ => None,
+    }
+}
+
+// While another app holds Secure Event Input (e.g. a focused password field),
+// CGEventSourceKeyState stops updating and reports held keys as released. The
+// modifier flags stay accurate, so modifiers are read from them instead.
 fn is_key_physically_pressed(key_code: u32) -> bool {
-    unsafe { CGEventSourceKeyState(1, key_code as u16) }
+    match modifier_flag(key_code) {
+        Some(flag) => {
+            let held = unsafe { CGEventSourceFlagsState(HID_SYSTEM_STATE) };
+            CGEventFlags::from_bits_truncate(held).contains(flag)
+        }
+        None => unsafe { CGEventSourceKeyState(HID_SYSTEM_STATE, key_code as u16) },
+    }
 }
 
 fn scan_code(event: &Event) -> u32 {
