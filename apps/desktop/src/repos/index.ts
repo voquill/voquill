@@ -36,6 +36,7 @@ import {
   CerebrasGenerateTextRepo,
   CheaperInferenceGenerateTextRepo,
   AtlasCloudGenerateTextRepo,
+  RequestyGenerateTextRepo,
   ClaudeGenerateTextRepo,
   CloudGenerateTextRepo,
   DeepseekGenerateTextRepo,
@@ -62,6 +63,7 @@ import {
   CerebrasModelProviderRepo,
   CheaperInferenceModelProviderRepo,
   AtlasCloudModelProviderRepo,
+  RequestyModelProviderRepo,
   ClaudeModelProviderRepo,
   DeepgramModelProviderRepo,
   DeepSeekModelProviderRepo,
@@ -395,6 +397,12 @@ const getGenTextRepoInternal = ({
         prefs.apiKeyValue,
         prefs.postProcessingModel,
       );
+    } else if (prefs.provider === "requesty") {
+      getLogger().verbose("Configuring Requesty repo for generate text");
+      repo = new RequestyGenerateTextRepo(
+        prefs.apiKeyValue,
+        prefs.postProcessingModel,
+      );
     } else {
       getLogger().verbose("Configuring Groq repo for generate text");
       repo = new GroqGenerateTextRepo(
@@ -563,6 +571,8 @@ export const getModelProviderRepo = (
       return new OpenLLMModelProviderRepo();
     case "atlascloud":
       return new AtlasCloudModelProviderRepo();
+    case "requesty":
+      return new RequestyModelProviderRepo();
     case "deepseek":
       return new DeepSeekModelProviderRepo();
     case "gemini":

@@ -12,6 +12,8 @@ import {
   GEMINI_TRANSCRIPTION_MODELS,
   OPENLLM_BASE_URL,
   OPENLLM_MODELS,
+  REQUESTY_BASE_URL,
+  REQUESTY_MODELS,
   XAI_TRANSCRIPTION_MODELS,
 } from "@voquill/voice-ai";
 import { fetch } from "@tauri-apps/plugin-http";
@@ -284,6 +286,35 @@ export class AtlasCloudModelProviderRepo extends BaseModelProviderRepo {
   ): Promise<string[]> {
     const fetched = await this.fetchModels(options);
     return fetched.length > 0 ? fetched : [...ATLAS_CLOUD_MODELS];
+  }
+
+  async getTranscriptionModels(): Promise<string[]> {
+    return [];
+  }
+}
+
+export class RequestyModelProviderRepo extends BaseModelProviderRepo {
+  supportsGenerativeTextModels(): boolean {
+    return true;
+  }
+
+  supportsTranscriptionModels(): boolean {
+    return false;
+  }
+
+  private async fetchModels(options: FetchModelsOptions): Promise<string[]> {
+    if (!options.apiKey) return [];
+    return fetchOpenAICompatibleModels(
+      `${REQUESTY_BASE_URL}/models`,
+      options.apiKey,
+    );
+  }
+
+  async getGenerativeTextModels(
+    options: FetchModelsOptions,
+  ): Promise<string[]> {
+    const fetched = await this.fetchModels(options);
+    return fetched.length > 0 ? fetched : [...REQUESTY_MODELS];
   }
 
   async getTranscriptionModels(): Promise<string[]> {
