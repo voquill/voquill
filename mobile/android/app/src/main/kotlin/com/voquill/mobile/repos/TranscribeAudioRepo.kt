@@ -86,7 +86,7 @@ class ByokTranscribeAudioRepo(
             }
             "gemini" -> {
                 apiUrl = "" // handled in transcribeGemini
-                model = modelOverride ?: "gemini-2.0-flash"
+                model = modelOverride ?: "gemini-3.6-flash"
             }
             "azure" -> {
                 apiUrl = "" // handled in transcribeAzure

@@ -29,7 +29,7 @@ class ByokTranscribeAudioRepo: BaseTranscribeAudioRepo {
             self.model = modelOverride ?? "whisper-1"
         case "gemini":
             self.apiUrl = "" // handled in transcribeGemini
-            self.model = modelOverride ?? "gemini-2.0-flash"
+            self.model = modelOverride ?? "gemini-3.6-flash"
         case "azure":
             self.apiUrl = "" // handled in transcribeAzure
             self.model = modelOverride ?? ""

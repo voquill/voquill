@@ -296,7 +296,7 @@ class _AddApiKeyDialogState extends State<AddApiKeyDialog> {
       case ApiKeyProvider.speaches:
         return 'e.g. whisper-large-v3';
       case ApiKeyProvider.gemini:
-        return 'e.g. gemini-2.0-flash';
+        return 'e.g. gemini-3.6-flash';
       case ApiKeyProvider.claude:
         return 'e.g. claude-sonnet-4-20250514';
       case ApiKeyProvider.cerebras:
