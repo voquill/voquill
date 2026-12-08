@@ -447,6 +447,7 @@ const ModelPickerForProvider = ({
         <OpenAICompatibleModelPicker
           baseUrl={apiKey.baseUrl ?? null}
           apiKey={apiKey.keyFull}
+          includeV1Path={apiKey.includeV1Path}
           selectedModel={currentModel}
           onModelSelect={onModelChange}
           disabled={disabled}

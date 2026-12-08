@@ -14,6 +14,7 @@ import { normalizeOpenAICompatibleBaseUrl } from "../../utils/openai-compatible.
 type OpenAICompatibleModelPickerProps = {
   baseUrl: string | null;
   apiKey?: string | null;
+  includeV1Path?: boolean | null;
   selectedModel: string | null;
   onModelSelect: (model: string | null) => void;
   disabled?: boolean;
@@ -22,6 +23,7 @@ type OpenAICompatibleModelPickerProps = {
 export const OpenAICompatibleModelPicker = ({
   baseUrl,
   apiKey,
+  includeV1Path,
   selectedModel,
   onModelSelect,
   disabled = false,
@@ -38,7 +40,11 @@ export const OpenAICompatibleModelPicker = ({
   const fetchModels = useCallback(async () => {
     setIsLoading(true);
     try {
-      const repo = new OpenAICompatibleRepo(effectiveUrl, apiKey || undefined);
+      const repo = new OpenAICompatibleRepo(
+        effectiveUrl,
+        apiKey || undefined,
+        includeV1Path,
+      );
       const available = await repo.checkAvailability();
       setIsAvailable(available);
 
@@ -58,7 +64,7 @@ export const OpenAICompatibleModelPicker = ({
     } finally {
       setIsLoading(false);
     }
-  }, [effectiveUrl, apiKey]);
+  }, [effectiveUrl, apiKey, includeV1Path]);
 
   useEffect(() => {
     void fetchModels();
