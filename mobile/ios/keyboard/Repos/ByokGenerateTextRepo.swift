@@ -32,7 +32,7 @@ class ByokGenerateTextRepo: BaseGenerateTextRepo {
             self.model = modelOverride ?? "llama3"
         case "gemini":
             self.apiUrl = "" // handled in generateGemini
-            self.model = modelOverride ?? "gemini-2.0-flash"
+            self.model = modelOverride ?? "gemini-3.6-flash"
         case "claude":
             self.apiUrl = "https://api.anthropic.com/v1/messages"
             self.model = modelOverride ?? "claude-sonnet-4-20250514"

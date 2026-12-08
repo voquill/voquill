@@ -410,7 +410,7 @@ class ByokDictationSession implements DictationSession {
       case ApiKeyProvider.speaches:
         return 'whisper-large-v3';
       case ApiKeyProvider.gemini:
-        return 'gemini-2.0-flash';
+        return 'gemini-3.6-flash';
       default:
         return 'whisper-1';
     }
