@@ -491,6 +491,7 @@ const GenericModelPicker = ({
     const options: FetchModelsOptions = {
       apiKey: apiKey.keyFull ?? undefined,
       baseUrl: apiKey.baseUrl ?? undefined,
+      includeV1Path: apiKey.includeV1Path,
     };
 
     let cancelled = false;
@@ -515,7 +516,7 @@ const GenericModelPicker = ({
     return () => {
       cancelled = true;
     };
-  }, [repo, apiKey.keyFull, apiKey.baseUrl, context]);
+  }, [repo, apiKey.keyFull, apiKey.baseUrl, apiKey.includeV1Path, context]);
 
   if (models.length === 0 && !isLoading) return null;
 
