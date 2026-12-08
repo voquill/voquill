@@ -14,6 +14,7 @@ import {
   elevenlabsTestIntegration,
   geminiTestIntegration,
   groqTestIntegration,
+  morseTestIntegration,
   openaiCompatibleTestIntegration,
   openllmTestIntegration,
   openaiTestIntegration,
@@ -115,6 +116,11 @@ const STANDARD_PROVIDERS: Record<
     displayName: "Atlas Cloud",
     testFn: (args) =>
       atlascloudTestIntegration({ ...args, customFetch: tauriFetch }),
+  },
+  morse: {
+    displayName: "Morse",
+    testFn: (args) =>
+      morseTestIntegration({ ...args, customFetch: tauriFetch }),
   },
 };
 
