@@ -16,6 +16,7 @@ import {
 } from "@voquill/voice-ai";
 import { fetch } from "@tauri-apps/plugin-http";
 import { getOllamaHeaders } from "../utils/ollama.utils";
+import { buildOpenAICompatibleUrl } from "../utils/openai-compatible.utils";
 import { BaseRepo } from "./base.repo";
 
 type OpenAIListResponse = {
@@ -29,6 +30,7 @@ type GeminiListResponse = {
 export type FetchModelsOptions = {
   apiKey?: string;
   baseUrl?: string;
+  includeV1Path?: boolean | null;
 };
 
 export abstract class BaseModelProviderRepo extends BaseRepo {
@@ -40,6 +42,10 @@ export abstract class BaseModelProviderRepo extends BaseRepo {
   abstract getTranscriptionModels(
     options: FetchModelsOptions,
   ): Promise<string[]>;
+}
+
+function appendPath(baseUrl: string, path: string): string {
+  return `${baseUrl.replace(/\/+$/, "")}${path}`;
 }
 
 async function fetchOpenAICompatibleModels(
@@ -414,7 +420,7 @@ export class OllamaModelProviderRepo extends BaseModelProviderRepo {
 
   private async fetchModels(options: FetchModelsOptions): Promise<string[]> {
     if (!options.baseUrl) return [];
-    const response = await fetch(new URL("/api/tags", options.baseUrl).href, {
+    const response = await fetch(appendPath(options.baseUrl, "/api/tags"), {
       headers: getOllamaHeaders(options.apiKey),
     });
     if (!response.ok) return [];
@@ -448,7 +454,11 @@ export class OpenAICompatibleModelProviderRepo extends BaseModelProviderRepo {
 
   private async fetchModels(options: FetchModelsOptions): Promise<string[]> {
     if (!options.baseUrl) return [];
-    const response = await fetch(new URL("/v1/models", options.baseUrl).href, {
+    const url = buildOpenAICompatibleUrl(
+      options.baseUrl,
+      options.includeV1Path,
+    );
+    const response = await fetch(`${url}/models`, {
       headers: getOllamaHeaders(options.apiKey),
     });
     if (!response.ok) return [];
@@ -475,7 +485,7 @@ export class SpeachesModelProviderRepo extends BaseModelProviderRepo {
 
   async getTranscriptionModels(options: FetchModelsOptions): Promise<string[]> {
     if (!options.baseUrl) return [];
-    const response = await fetch(new URL("/v1/models", options.baseUrl).href);
+    const response = await fetch(appendPath(options.baseUrl, "/v1/models"));
     if (!response.ok) return [];
     const payload = (await response.json()) as OpenAIListResponse;
     return (payload.data ?? [])
