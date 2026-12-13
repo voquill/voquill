@@ -4,6 +4,7 @@ import {
   aldeaTestIntegration,
   assemblyaiTestIntegration,
   atlascloudTestIntegration,
+  atlaraTestIntegration,
   azureOpenAITestIntegration,
   azureTestIntegration,
   cerebrasTestIntegration,
@@ -115,6 +116,11 @@ const STANDARD_PROVIDERS: Record<
     displayName: "Atlas Cloud",
     testFn: (args) =>
       atlascloudTestIntegration({ ...args, customFetch: tauriFetch }),
+  },
+  atlara: {
+    displayName: "Atlara",
+    testFn: (args) =>
+      atlaraTestIntegration({ ...args, customFetch: tauriFetch }),
   },
 };
 

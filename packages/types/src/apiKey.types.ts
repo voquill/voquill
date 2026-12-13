@@ -21,6 +21,7 @@ export const API_KEY_PROVIDERS = [
   "cheaperinference",
   "openllm",
   "atlascloud",
+  "atlara",
 ] as const;
 export type ApiKeyProvider = (typeof API_KEY_PROVIDERS)[number];
 

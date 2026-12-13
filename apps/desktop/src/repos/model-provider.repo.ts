@@ -5,6 +5,8 @@ import {
   CHEAPER_INFERENCE_MODELS,
   ATLAS_CLOUD_BASE_URL,
   ATLAS_CLOUD_MODELS,
+  ATLARA_BASE_URL,
+  ATLARA_MODELS,
   CLAUDE_MODELS,
   DEEPGRAM_TRANSCRIPTION_MODELS,
   DEEPSEEK_MODELS,
@@ -284,6 +286,35 @@ export class AtlasCloudModelProviderRepo extends BaseModelProviderRepo {
   ): Promise<string[]> {
     const fetched = await this.fetchModels(options);
     return fetched.length > 0 ? fetched : [...ATLAS_CLOUD_MODELS];
+  }
+
+  async getTranscriptionModels(): Promise<string[]> {
+    return [];
+  }
+}
+
+export class AtlaraModelProviderRepo extends BaseModelProviderRepo {
+  supportsGenerativeTextModels(): boolean {
+    return true;
+  }
+
+  supportsTranscriptionModels(): boolean {
+    return false;
+  }
+
+  private async fetchModels(options: FetchModelsOptions): Promise<string[]> {
+    if (!options.apiKey) return [];
+    return fetchOpenAICompatibleModels(
+      `${ATLARA_BASE_URL}/models`,
+      options.apiKey,
+    );
+  }
+
+  async getGenerativeTextModels(
+    options: FetchModelsOptions,
+  ): Promise<string[]> {
+    const fetched = await this.fetchModels(options);
+    return fetched.length > 0 ? fetched : [...ATLARA_MODELS];
   }
 
   async getTranscriptionModels(): Promise<string[]> {
