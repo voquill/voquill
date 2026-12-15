@@ -1,5 +1,5 @@
 import { invokeHandler } from "@voquill/functions";
-import { Nullable } from "@voquill/types";
+import { Nullable, type OpenRouterProviderRouting } from "@voquill/types";
 import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
 import { batchAsync } from "@voquill/utilities";
 import {
@@ -12,6 +12,8 @@ import {
   groqTranscribeAudio,
   openaiTranscribeAudio,
   OpenAITranscriptionModel,
+  OPENROUTER_DEFAULT_TRANSCRIPTION_MODEL,
+  openrouterTranscribeAudio,
   TranscriptionModel,
   xaiTranscribeAudio,
   XaiTranscriptionModel,
@@ -415,6 +417,60 @@ export class OpenAITranscribeAudioRepo extends BaseTranscribeAudioRepo {
       text: transcript,
       metadata: {
         inferenceDevice: "API • OpenAI",
+        modelSize: this.model,
+        transcriptionMode: "api",
+      },
+    };
+  }
+}
+
+export class OpenRouterTranscribeAudioRepo extends BaseTranscribeAudioRepo {
+  private openrouterApiKey: string;
+  private model: string;
+  private providerRouting?: OpenRouterProviderRouting;
+
+  constructor(
+    apiKey: string,
+    model: string | null,
+    providerRouting?: OpenRouterProviderRouting,
+  ) {
+    super();
+    this.openrouterApiKey = apiKey;
+    this.model = model ?? OPENROUTER_DEFAULT_TRANSCRIPTION_MODEL;
+    this.providerRouting = providerRouting;
+  }
+
+  protected getSegmentDurationSec(): number {
+    return 60;
+  }
+
+  protected getOverlapDurationSec(): number {
+    return 5;
+  }
+
+  protected getBatchChunkCount(): number {
+    return 3;
+  }
+
+  protected async transcribeSegment(
+    input: TranscribeSegmentInput,
+  ): Promise<TranscribeAudioOutput> {
+    const wavBuffer = buildWaveFile(input.samples, input.sampleRate);
+
+    const { text: transcript } = await openrouterTranscribeAudio({
+      apiKey: this.openrouterApiKey,
+      model: this.model,
+      blob: wavBuffer,
+      ext: "wav",
+      prompt: input.prompt ?? undefined,
+      language: input.language,
+      providerRouting: this.providerRouting,
+    });
+
+    return {
+      text: transcript,
+      metadata: {
+        inferenceDevice: "API • OpenRouter",
         modelSize: this.model,
         transcriptionMode: "api",
       },

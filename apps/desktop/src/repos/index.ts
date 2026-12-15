@@ -121,6 +121,7 @@ import {
   NewServerTranscribeAudioRepo,
   OpenAICompatibleTranscribeAudioRepo,
   OpenAITranscribeAudioRepo,
+  OpenRouterTranscribeAudioRepo,
   SpeachesTranscribeAudioRepo,
   UnsupportedTranscribeAudioRepo,
   XaiTranscribeAudioRepo,
@@ -465,6 +466,16 @@ export const getTranscribeAudioRepo = (
       repo = new OpenAITranscribeAudioRepo(
         prefs.apiKeyValue,
         prefs.transcriptionModel,
+      );
+    } else if (prefs.provider === "openrouter") {
+      const state = getAppState();
+      const apiKeyRecord = getRec(state.apiKeyById, prefs.apiKeyId);
+      const providerRouting =
+        apiKeyRecord?.openRouterConfig?.providerRouting ?? undefined;
+      repo = new OpenRouterTranscribeAudioRepo(
+        prefs.apiKeyValue,
+        prefs.transcriptionModel,
+        providerRouting,
       );
     } else if (prefs.provider === "aldea") {
       repo = new AldeaTranscribeAudioRepo(prefs.apiKeyValue);

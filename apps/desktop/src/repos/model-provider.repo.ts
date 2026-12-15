@@ -12,6 +12,8 @@ import {
   GEMINI_TRANSCRIPTION_MODELS,
   OPENLLM_BASE_URL,
   OPENLLM_MODELS,
+  OPENROUTER_TRANSCRIPTION_MODELS,
+  openrouterFetchTranscriptionModels,
   XAI_TRANSCRIPTION_MODELS,
 } from "@voquill/voice-ai";
 import { fetch } from "@tauri-apps/plugin-http";
@@ -491,7 +493,7 @@ export class OpenRouterModelProviderRepo extends BaseModelProviderRepo {
   }
 
   supportsTranscriptionModels(): boolean {
-    return false;
+    return true;
   }
 
   async getGenerativeTextModels(
@@ -504,8 +506,17 @@ export class OpenRouterModelProviderRepo extends BaseModelProviderRepo {
     );
   }
 
-  async getTranscriptionModels(): Promise<string[]> {
-    return [];
+  async getTranscriptionModels(options: FetchModelsOptions): Promise<string[]> {
+    try {
+      const { models } = await openrouterFetchTranscriptionModels({
+        apiKey: options.apiKey,
+        customFetch: fetch,
+      });
+      if (models.length > 0) return models;
+    } catch {
+      // Fall back to curated defaults if the model list cannot be fetched.
+    }
+    return [...OPENROUTER_TRANSCRIPTION_MODELS];
   }
 }
 

@@ -3,6 +3,7 @@ import type { ApiTranscriptionPrefs } from "../utils/user.utils";
 import { getTranscribeAudioRepo } from ".";
 import {
   GroqTranscribeAudioRepo,
+  OpenRouterTranscribeAudioRepo,
   UnsupportedTranscribeAudioRepo,
 } from "./transcribe-audio.repo";
 
@@ -39,7 +40,6 @@ describe("getTranscribeAudioRepo", () => {
   it.each([
     "claude",
     "deepseek",
-    "openrouter",
     "cerebras",
     "cheaperinference",
     "openllm",
@@ -47,6 +47,12 @@ describe("getTranscribeAudioRepo", () => {
   ] as const)("refuses %s too", (provider) => {
     expect(getTranscribeAudioRepo(apiPrefs(provider)).repo).toBeInstanceOf(
       UnsupportedTranscribeAudioRepo,
+    );
+  });
+
+  it("uses OpenRouter when OpenRouter is chosen", () => {
+    expect(getTranscribeAudioRepo(apiPrefs("openrouter")).repo).toBeInstanceOf(
+      OpenRouterTranscribeAudioRepo,
     );
   });
 
