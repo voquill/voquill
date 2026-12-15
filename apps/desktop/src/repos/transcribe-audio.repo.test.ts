@@ -13,12 +13,13 @@ vi.mock(import("../utils/new-server.utils"), async (importOriginal) => ({
 }));
 import { INITIAL_APP_STATE } from "../state/app.state";
 import { setAppState } from "../store";
-import { getTranscribeAudioRepo } from ".";
+import { getModelProviderRepo, getTranscribeAudioRepo } from ".";
 import {
   AssemblyAITranscribeAudioRepo,
   BaseTranscribeAudioRepo,
   DeepgramTranscribeAudioRepo,
   NewServerTranscribeAudioRepo,
+  OpenRouterTranscribeAudioRepo,
   TranscribeAudioOutput,
   TranscribeSegmentInput,
 } from "./transcribe-audio.repo";
@@ -547,5 +548,140 @@ describe("NewServerTranscribeAudioRepo", () => {
 
     await expect(result).rejects.toThrow("Cancelled");
     expect(socket.closedByClient).toBe(true);
+  });
+});
+
+describe("OpenRouterTranscribeAudioRepo", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    tauriFetch.mockReset();
+  });
+
+  it("transcribes audio via OpenRouter STT with attribution headers and optional routing", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ text: "hello from openrouter" }), {
+        status: 200,
+      }),
+    );
+    const repo = new OpenRouterTranscribeAudioRepo(
+      "or-key",
+      "openai/whisper-large-v3-turbo",
+      { order: ["Groq"] },
+    );
+
+    const result = await repo.transcribeAudio({
+      samples: createSamples(1, 16000),
+      sampleRate: 16000,
+      prompt: "Voquill",
+      language: "auto",
+    });
+
+    const [url, init] = fetchMock.mock.calls[0] ?? [];
+    const body = JSON.parse(String(init?.body)) as {
+      model: string;
+      input_audio: { data: string; format: string };
+      prompt?: string;
+      language?: string;
+      provider?: { order?: string[] };
+    };
+
+    expect(url).toBe("https://openrouter.ai/api/v1/audio/transcriptions");
+    expect(init?.method).toBe("POST");
+    expect(init?.headers).toMatchObject({
+      Authorization: "Bearer or-key",
+      "Content-Type": "application/json",
+      "HTTP-Referer": "https://voquill.com",
+      "X-Title": "Voquill",
+    });
+    expect(body.model).toBe("openai/whisper-large-v3-turbo");
+    expect(body.input_audio.format).toBe("wav");
+    expect(body.input_audio.data.length).toBeGreaterThan(0);
+    expect(body.prompt).toBe("Voquill");
+    expect(body.language).toBeUndefined();
+    expect(body.provider).toEqual({ order: ["Groq"] });
+    expect(result).toEqual({
+      text: "hello from openrouter",
+      metadata: {
+        inferenceDevice: "API • OpenRouter",
+        modelSize: "openai/whisper-large-v3-turbo",
+        transcriptionMode: "api",
+      },
+    });
+  });
+
+  it("forwards explicit language codes when not auto", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(
+        new Response(JSON.stringify({ text: "bonjour" }), { status: 200 }),
+      );
+    const repo = new OpenRouterTranscribeAudioRepo("or-key", null);
+
+    await repo.transcribeAudio({
+      samples: createSamples(1, 16000),
+      sampleRate: 16000,
+      language: "fr",
+    });
+
+    const [, init] = fetchMock.mock.calls[0] ?? [];
+    const body = JSON.parse(String(init?.body)) as {
+      model: string;
+      language?: string;
+    };
+    expect(body.model).toBe("openai/whisper-large-v3-turbo");
+    expect(body.language).toBe("fr");
+  });
+
+  it("is selected for OpenRouter API transcription preferences", () => {
+    const state = structuredClone(INITIAL_APP_STATE);
+    state.settings.aiTranscription.mode = "api";
+    state.settings.aiTranscription.selectedApiKeyId = "openrouter-key";
+    state.apiKeyById["openrouter-key"] = {
+      id: "openrouter-key",
+      name: "OpenRouter",
+      provider: "openrouter",
+      createdAt: "2026-06-03T00:00:00.000Z",
+      keyFull: "or-key",
+      transcriptionModel: "openai/whisper-1",
+    };
+    setAppState(state, true);
+
+    const { repo, apiKeyId, warnings } = getTranscribeAudioRepo();
+
+    expect(repo).toBeInstanceOf(OpenRouterTranscribeAudioRepo);
+    expect(apiKeyId).toBe("openrouter-key");
+    expect(warnings).toEqual([]);
+  });
+
+  it("exposes OpenRouter transcription models with fallback on fetch error", async () => {
+    const modelRepo = getModelProviderRepo("openrouter");
+    expect(modelRepo.supportsTranscriptionModels()).toBe(true);
+
+    tauriFetch.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          data: [{ id: "openai/whisper-1" }, { id: "deepgram/nova-3" }],
+        }),
+        { status: 200 },
+      ),
+    );
+    const fetched = await modelRepo.getTranscriptionModels({
+      apiKey: "or-key",
+    });
+    expect(fetched).toEqual(["deepgram/nova-3", "openai/whisper-1"]);
+    expect(tauriFetch.mock.calls[0]?.[0]).toBe(
+      "https://openrouter.ai/api/v1/audio/transcriptions/models",
+    );
+    expect(tauriFetch.mock.calls[0]?.[1]?.headers).toMatchObject({
+      Authorization: "Bearer or-key",
+      "HTTP-Referer": "https://voquill.com",
+      "X-Title": "Voquill",
+    });
+
+    tauriFetch.mockRejectedValueOnce(new Error("network down"));
+    const fallback = await modelRepo.getTranscriptionModels({
+      apiKey: "or-key",
+    });
+    expect(fallback).toContain("openai/whisper-large-v3-turbo");
   });
 });
