@@ -87,6 +87,8 @@ export type DictationRunnerEffects = {
 export class DictationRunner {
   private current: DictationRun | null = null;
   private stopping: DictationRun | null = null;
+  /** Mode of the recording in progress; null once it is stopped or ended. */
+  private recordingMode: RecordingMode | null = null;
   /** Survives across recordings while an agent conversation continues. */
   private strategy: BaseStrategy | null = null;
 
@@ -108,6 +110,12 @@ export class DictationRunner {
     mode: RecordingMode;
     language: string | null;
   }): Promise<void> {
+    // Another language's hotkey must not replace a live recording.
+    if (this.recordingMode === args.mode) {
+      getLogger().info("start skipped (already recording)");
+      return;
+    }
+
     this.effects.beginRecording(args.mode, args.language);
     const strategy = this.strategy ?? this.effects.createStrategy(args.mode);
 
@@ -130,6 +138,7 @@ export class DictationRunner {
       const thisRun = run;
       this.current?.end();
       this.current = thisRun;
+      this.recordingMode = args.mode;
       this.strategy = strategy;
       if (session.supportsStreaming()) {
         session.setInterimResultCallback((segment) => {
@@ -168,6 +177,7 @@ export class DictationRunner {
     }
 
     this.stopping = run;
+    this.recordingMode = null;
     this.effects.setStopping(true);
     try {
       const outcome = await this.finish(run).catch(
@@ -200,6 +210,7 @@ export class DictationRunner {
     );
     const run = this.current;
     this.current = null;
+    this.recordingMode = null;
     run?.end();
     void this.strategy?.cleanup();
     this.strategy = null;
@@ -214,6 +225,7 @@ export class DictationRunner {
   detachRecording(): void {
     this.current?.end();
     this.current = null;
+    this.recordingMode = null;
   }
 
   private async finish(run: DictationRun): Promise<FinishDictationOutcome> {
