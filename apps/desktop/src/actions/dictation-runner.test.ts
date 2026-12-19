@@ -250,6 +250,19 @@ describe("DictationRunner", () => {
     expect(runner.currentRun?.session).toBe(sessions[1]);
   });
 
+  it("ignores another language's hotkey while a dictation is recording", async () => {
+    const { runner, effects, sessions } = setup();
+    await runner.start({ mode: "dictate", language: "pl" });
+    const run = runner.currentRun;
+
+    await runner.start({ mode: "dictate", language: "en" });
+
+    expect(effects.beginRecording).toHaveBeenCalledTimes(1);
+    expect(runner.currentRun).toBe(run);
+    expect(sessions).toHaveLength(1);
+    expect(sessions[0].cleanup).not.toHaveBeenCalled();
+  });
+
   it("ignores a second stop of the same dictation", async () => {
     const { runner, effects, strategies } = setup();
     await runner.start({ mode: "dictate", language: null });
