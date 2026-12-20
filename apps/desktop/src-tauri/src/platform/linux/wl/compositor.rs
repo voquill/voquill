@@ -161,7 +161,8 @@ pub fn sync_compositor_hotkeys(
 
 fn classify_key(key: &str) -> Option<(&'static str, bool)> {
     let lower = key.to_lowercase();
-    if lower.starts_with("meta") {
+    // WebKitGTK reports the Super key as OSLeft/OSRight in KeyboardEvent.code
+    if lower.starts_with("meta") || lower.starts_with("os") {
         Some(("super", true))
     } else if lower.starts_with("control") {
         Some(("ctrl", true))
@@ -837,4 +838,31 @@ fn config_home() -> PathBuf {
         return PathBuf::from(home).join(".config");
     }
     PathBuf::from("/tmp")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn keys(codes: &[&str]) -> Vec<String> {
+        codes.iter().map(|code| code.to_string()).collect()
+    }
+
+    #[test]
+    fn webkitgtk_super_keys_are_modifiers() {
+        for code in ["OSLeft", "OSRight", "MetaLeft", "MetaRight"] {
+            let combo = keys(&["ControlLeft", code, "KeyD"]);
+            assert_eq!(keys_to_gnome_binding(&combo), "<Ctrl><Super>d");
+            assert_eq!(keys_to_sway_binding(&combo), "Control+Mod4+d");
+            assert_eq!(
+                keys_to_hyprland_binding(&combo),
+                ("CTRL SUPER".to_string(), "d".to_string())
+            );
+        }
+    }
+
+    #[test]
+    fn super_only_combo_has_no_non_modifier_key() {
+        assert!(!has_non_modifier_key(&keys(&["ControlLeft", "OSLeft"])));
+    }
 }
