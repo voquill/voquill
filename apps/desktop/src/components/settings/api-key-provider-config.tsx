@@ -27,7 +27,10 @@ import {
   OLLAMA_DEFAULT_URL,
   ollamaTestIntegration,
 } from "../../utils/ollama.utils";
-import { OPENAI_COMPATIBLE_DEFAULT_URL } from "../../utils/openai-compatible.utils";
+import {
+  buildOpenAICompatibleUrl,
+  OPENAI_COMPATIBLE_DEFAULT_URL,
+} from "../../utils/openai-compatible.utils";
 import { speachesTestIntegration } from "../../utils/speaches.utils";
 import type { ApiKeyListContext } from "./ApiKeyList";
 
@@ -182,8 +185,9 @@ function getOpenAICompatibleConfig(
     fields,
     testIntegration: (apiKey) =>
       openaiCompatibleTestIntegration({
-        baseUrl: apiKey.baseUrl || OPENAI_COMPATIBLE_DEFAULT_URL,
+        baseUrl: buildOpenAICompatibleUrl(apiKey.baseUrl, apiKey.includeV1Path),
         apiKey: apiKey.keyFull || undefined,
+        customFetch: tauriFetch,
       }),
   };
 }
