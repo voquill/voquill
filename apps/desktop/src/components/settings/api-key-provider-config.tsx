@@ -18,6 +18,7 @@ import {
   openllmTestIntegration,
   openaiTestIntegration,
   openrouterTestIntegration,
+  trustedrouterTestIntegration,
   xaiTestIntegration,
 } from "@voquill/voice-ai";
 import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
@@ -115,6 +116,11 @@ const STANDARD_PROVIDERS: Record<
     displayName: "Atlas Cloud",
     testFn: (args) =>
       atlascloudTestIntegration({ ...args, customFetch: tauriFetch }),
+  },
+  trustedrouter: {
+    displayName: "TrustedRouter",
+    testFn: (args) =>
+      trustedrouterTestIntegration({ ...args, customFetch: tauriFetch }),
   },
 };
 

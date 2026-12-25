@@ -12,6 +12,9 @@ import {
   GEMINI_TRANSCRIPTION_MODELS,
   OPENLLM_BASE_URL,
   OPENLLM_MODELS,
+  TRUSTEDROUTER_BASE_URL,
+  TRUSTEDROUTER_HEADERS,
+  TRUSTEDROUTER_MODELS,
   XAI_TRANSCRIPTION_MODELS,
 } from "@voquill/voice-ai";
 import { fetch } from "@tauri-apps/plugin-http";
@@ -45,9 +48,10 @@ export abstract class BaseModelProviderRepo extends BaseRepo {
 async function fetchOpenAICompatibleModels(
   url: string,
   apiKey: string,
+  extraHeaders?: Record<string, string>,
 ): Promise<string[]> {
   const response = await fetch(url, {
-    headers: { Authorization: `Bearer ${apiKey}` },
+    headers: { ...extraHeaders, Authorization: `Bearer ${apiKey}` },
   });
   if (!response.ok) return [];
   const payload = (await response.json()) as OpenAIListResponse;
@@ -284,6 +288,36 @@ export class AtlasCloudModelProviderRepo extends BaseModelProviderRepo {
   ): Promise<string[]> {
     const fetched = await this.fetchModels(options);
     return fetched.length > 0 ? fetched : [...ATLAS_CLOUD_MODELS];
+  }
+
+  async getTranscriptionModels(): Promise<string[]> {
+    return [];
+  }
+}
+
+export class TrustedRouterModelProviderRepo extends BaseModelProviderRepo {
+  supportsGenerativeTextModels(): boolean {
+    return true;
+  }
+
+  supportsTranscriptionModels(): boolean {
+    return false;
+  }
+
+  private async fetchModels(options: FetchModelsOptions): Promise<string[]> {
+    if (!options.apiKey) return [];
+    return fetchOpenAICompatibleModels(
+      `${TRUSTEDROUTER_BASE_URL}/models?output_modalities=text`,
+      options.apiKey,
+      TRUSTEDROUTER_HEADERS,
+    );
+  }
+
+  async getGenerativeTextModels(
+    options: FetchModelsOptions,
+  ): Promise<string[]> {
+    const fetched = await this.fetchModels(options);
+    return fetched.length > 0 ? fetched : [...TRUSTEDROUTER_MODELS];
   }
 
   async getTranscriptionModels(): Promise<string[]> {

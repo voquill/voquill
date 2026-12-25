@@ -37,6 +37,9 @@ import {
   OPENROUTER_DEFAULT_MODEL,
   openrouterGenerateTextResponse,
   openrouterStreamChat,
+  TRUSTEDROUTER_BASE_URL,
+  TRUSTEDROUTER_DEFAULT_MODEL,
+  TRUSTEDROUTER_HEADERS,
 } from "@voquill/voice-ai";
 import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
 import { PostProcessingMode } from "../types/ai.types";
@@ -614,6 +617,49 @@ export class AtlasCloudGenerateTextRepo extends BaseGenerateTextRepo {
       model: this.model,
       input,
       customFetch: tauriFetch,
+    });
+  }
+}
+
+export class TrustedRouterGenerateTextRepo extends BaseGenerateTextRepo {
+  private apiKey: string;
+  private model: string;
+
+  constructor(apiKey: string, model: string | null) {
+    super();
+    this.apiKey = apiKey;
+    this.model = model ?? TRUSTEDROUTER_DEFAULT_MODEL;
+  }
+
+  async generateText(input: GenerateTextInput): Promise<GenerateTextOutput> {
+    const response = await openaiGenerateTextResponse({
+      baseUrl: TRUSTEDROUTER_BASE_URL,
+      apiKey: this.apiKey,
+      model: this.model,
+      prompt: input.prompt,
+      system: input.system ?? undefined,
+      jsonResponse: input.jsonResponse,
+      customFetch: tauriFetch,
+      defaultHeaders: TRUSTEDROUTER_HEADERS,
+    });
+
+    return {
+      text: response.text,
+      metadata: {
+        postProcessingMode: "api",
+        inferenceDevice: "API • TrustedRouter",
+      },
+    };
+  }
+
+  async *streamChat(input: LlmChatInput): AsyncGenerator<LlmStreamEvent> {
+    yield* openaiStreamChat({
+      apiKey: this.apiKey,
+      baseUrl: TRUSTEDROUTER_BASE_URL,
+      model: this.model,
+      input,
+      customFetch: tauriFetch,
+      defaultHeaders: TRUSTEDROUTER_HEADERS,
     });
   }
 }
