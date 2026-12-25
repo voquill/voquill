@@ -5,8 +5,8 @@ export const MARTLLM_BASE_URL = "https://api.martllm.com/v1";
 export const MARTLLM_MODELS = [
   "deepseek/deepseek-v4-flash",
   "google/gemini-3.1-flash-lite",
-  "anthropic/claude-haiku-5.5",
-  "anthropic/claude-sonnet-5",
+  "deepseek/deepseek-v4.1-flash",
+  "moonshotai/kimi-k2.6",
   "z-ai/glm-5.3",
 ] as const;
 export type MartLLMModel = (typeof MARTLLM_MODELS)[number];
