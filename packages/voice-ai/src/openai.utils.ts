@@ -62,6 +62,7 @@ const createClient = (
   apiKey: string,
   baseUrl?: string,
   customFetch?: CustomFetch,
+  defaultHeaders?: Record<string, string>,
 ) => {
   // `dangerouslyAllowBrowser` is needed because this runs on a desktop tauri app.
   // The Tauri app doesn't run in a web browser and encrypts API keys locally, so this
@@ -71,6 +72,7 @@ const createClient = (
     baseURL: baseUrl,
     dangerouslyAllowBrowser: true,
     fetch: customFetch,
+    defaultHeaders,
   });
 };
 
@@ -127,6 +129,7 @@ export type OpenAIGenerateTextArgs = {
   imageUrls?: string[];
   jsonResponse?: JsonResponse;
   customFetch?: CustomFetch;
+  defaultHeaders?: Record<string, string>;
 };
 
 export type OpenAIGenerateResponseOutput = {
@@ -143,11 +146,17 @@ export const openaiGenerateTextResponse = async ({
   imageUrls = [],
   jsonResponse,
   customFetch,
+  defaultHeaders,
 }: OpenAIGenerateTextArgs): Promise<OpenAIGenerateResponseOutput> => {
   return retry({
     retries: 3,
     fn: async () => {
-      const client = createClient(apiKey, baseUrl, customFetch);
+      const client = createClient(
+        apiKey,
+        baseUrl,
+        customFetch,
+        defaultHeaders,
+      );
 
       const messages: ChatCompletionMessageParam[] = [];
       if (system) {
@@ -429,6 +438,7 @@ export type OpenAIStreamChatArgs = {
   model: string;
   input: LlmChatInput;
   customFetch?: CustomFetch;
+  defaultHeaders?: Record<string, string>;
 };
 
 export async function* openaiStreamChat({
@@ -437,7 +447,8 @@ export async function* openaiStreamChat({
   model,
   input,
   customFetch,
+  defaultHeaders,
 }: OpenAIStreamChatArgs): AsyncGenerator<LlmStreamEvent> {
-  const client = createClient(apiKey, baseUrl, customFetch);
+  const client = createClient(apiKey, baseUrl, customFetch, defaultHeaders);
   yield* openaiCompatibleStreamChat(client, model, input);
 }

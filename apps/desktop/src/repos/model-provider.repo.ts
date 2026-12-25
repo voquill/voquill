@@ -13,6 +13,7 @@ import {
   OPENLLM_BASE_URL,
   OPENLLM_MODELS,
   TRUSTEDROUTER_BASE_URL,
+  TRUSTEDROUTER_HEADERS,
   TRUSTEDROUTER_MODELS,
   XAI_TRANSCRIPTION_MODELS,
 } from "@voquill/voice-ai";
@@ -47,9 +48,10 @@ export abstract class BaseModelProviderRepo extends BaseRepo {
 async function fetchOpenAICompatibleModels(
   url: string,
   apiKey: string,
+  extraHeaders?: Record<string, string>,
 ): Promise<string[]> {
   const response = await fetch(url, {
-    headers: { Authorization: `Bearer ${apiKey}` },
+    headers: { ...extraHeaders, Authorization: `Bearer ${apiKey}` },
   });
   if (!response.ok) return [];
   const payload = (await response.json()) as OpenAIListResponse;
@@ -307,6 +309,7 @@ export class TrustedRouterModelProviderRepo extends BaseModelProviderRepo {
     return fetchOpenAICompatibleModels(
       `${TRUSTEDROUTER_BASE_URL}/models?output_modalities=text`,
       options.apiKey,
+      TRUSTEDROUTER_HEADERS,
     );
   }
 

@@ -39,6 +39,7 @@ import {
   openrouterStreamChat,
   TRUSTEDROUTER_BASE_URL,
   TRUSTEDROUTER_DEFAULT_MODEL,
+  TRUSTEDROUTER_HEADERS,
 } from "@voquill/voice-ai";
 import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
 import { PostProcessingMode } from "../types/ai.types";
@@ -639,6 +640,7 @@ export class TrustedRouterGenerateTextRepo extends BaseGenerateTextRepo {
       system: input.system ?? undefined,
       jsonResponse: input.jsonResponse,
       customFetch: tauriFetch,
+      defaultHeaders: TRUSTEDROUTER_HEADERS,
     });
 
     return {
@@ -657,6 +659,7 @@ export class TrustedRouterGenerateTextRepo extends BaseGenerateTextRepo {
       model: this.model,
       input,
       customFetch: tauriFetch,
+      defaultHeaders: TRUSTEDROUTER_HEADERS,
     });
   }
 }

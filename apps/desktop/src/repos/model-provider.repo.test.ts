@@ -32,7 +32,13 @@ describe("TrustedRouterModelProviderRepo", () => {
     ).resolves.toEqual(["anthropic/claude-sonnet-5.5", "openai/gpt-6.2-sol"]);
     expect(fetchMock).toHaveBeenCalledWith(
       "https://api.trustedrouter.com/v1/models?output_modalities=text",
-      { headers: { Authorization: "Bearer key" } },
+      {
+        headers: {
+          "HTTP-Referer": "https://voquill.com",
+          "X-Title": "Voquill",
+          Authorization: "Bearer key",
+        },
+      },
     );
   });
 

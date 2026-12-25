@@ -1,6 +1,13 @@
+import { OPENROUTER_APP_NAME, OPENROUTER_APP_URL } from "./openrouter.utils";
 import type { CustomFetch } from "./types";
 
 export const TRUSTEDROUTER_BASE_URL = "https://api.trustedrouter.com/v1";
+
+// The same app name and URL that OpenRouter requests carry.
+export const TRUSTEDROUTER_HEADERS = {
+  "HTTP-Referer": OPENROUTER_APP_URL,
+  "X-Title": OPENROUTER_APP_NAME,
+};
 
 export const TRUSTEDROUTER_MODELS = [
   "deepseek/deepseek-v4-flash",
@@ -26,7 +33,10 @@ export const trustedrouterTestIntegration = async ({
   customFetch = globalThis.fetch,
 }: TrustedRouterTestIntegrationArgs): Promise<boolean> => {
   const response = await customFetch(`${TRUSTEDROUTER_BASE_URL}/key`, {
-    headers: { Authorization: `Bearer ${apiKey.trim()}` },
+    headers: {
+      ...TRUSTEDROUTER_HEADERS,
+      Authorization: `Bearer ${apiKey.trim()}`,
+    },
   });
 
   if (!response.ok) {
