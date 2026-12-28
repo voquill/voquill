@@ -13,6 +13,8 @@ import {
   OPENLLM_BASE_URL,
   OPENLLM_MODELS,
   XAI_TRANSCRIPTION_MODELS,
+  XINDU_BASE_URL,
+  XINDU_MODELS,
 } from "@voquill/voice-ai";
 import { fetch } from "@tauri-apps/plugin-http";
 import { getOllamaHeaders } from "../utils/ollama.utils";
@@ -204,7 +206,14 @@ export class CerebrasModelProviderRepo extends BaseModelProviderRepo {
   }
 }
 
-export class CheaperInferenceModelProviderRepo extends BaseModelProviderRepo {
+class GatewayModelProviderRepo extends BaseModelProviderRepo {
+  constructor(
+    private readonly baseUrl: string,
+    private readonly fallbackModels: readonly string[],
+  ) {
+    super();
+  }
+
   supportsGenerativeTextModels(): boolean {
     return true;
   }
@@ -213,19 +222,14 @@ export class CheaperInferenceModelProviderRepo extends BaseModelProviderRepo {
     return false;
   }
 
-  private async fetchModels(options: FetchModelsOptions): Promise<string[]> {
-    if (!options.apiKey) return [];
-    return fetchOpenAICompatibleModels(
-      `${CHEAPER_INFERENCE_BASE_URL}/models`,
-      options.apiKey,
-    );
-  }
-
   async getGenerativeTextModels(
     options: FetchModelsOptions,
   ): Promise<string[]> {
-    const fetched = await this.fetchModels(options);
-    return fetched.length > 0 ? fetched : [...CHEAPER_INFERENCE_MODELS];
+    const key = options.apiKey?.trim();
+    const fetched = key
+      ? await fetchOpenAICompatibleModels(`${this.baseUrl}/models`, key)
+      : [];
+    return fetched.length > 0 ? fetched : [...this.fallbackModels];
   }
 
   async getTranscriptionModels(): Promise<string[]> {
@@ -233,61 +237,27 @@ export class CheaperInferenceModelProviderRepo extends BaseModelProviderRepo {
   }
 }
 
-export class OpenLLMModelProviderRepo extends BaseModelProviderRepo {
-  supportsGenerativeTextModels(): boolean {
-    return true;
-  }
-
-  supportsTranscriptionModels(): boolean {
-    return false;
-  }
-
-  private async fetchModels(options: FetchModelsOptions): Promise<string[]> {
-    if (!options.apiKey) return [];
-    return fetchOpenAICompatibleModels(
-      `${OPENLLM_BASE_URL}/models`,
-      options.apiKey,
-    );
-  }
-
-  async getGenerativeTextModels(
-    options: FetchModelsOptions,
-  ): Promise<string[]> {
-    const fetched = await this.fetchModels(options);
-    return fetched.length > 0 ? fetched : [...OPENLLM_MODELS];
-  }
-
-  async getTranscriptionModels(): Promise<string[]> {
-    return [];
+export class CheaperInferenceModelProviderRepo extends GatewayModelProviderRepo {
+  constructor() {
+    super(CHEAPER_INFERENCE_BASE_URL, CHEAPER_INFERENCE_MODELS);
   }
 }
 
-export class AtlasCloudModelProviderRepo extends BaseModelProviderRepo {
-  supportsGenerativeTextModels(): boolean {
-    return true;
+export class OpenLLMModelProviderRepo extends GatewayModelProviderRepo {
+  constructor() {
+    super(OPENLLM_BASE_URL, OPENLLM_MODELS);
   }
+}
 
-  supportsTranscriptionModels(): boolean {
-    return false;
+export class XinduModelProviderRepo extends GatewayModelProviderRepo {
+  constructor() {
+    super(XINDU_BASE_URL, XINDU_MODELS);
   }
+}
 
-  private async fetchModels(options: FetchModelsOptions): Promise<string[]> {
-    if (!options.apiKey) return [];
-    return fetchOpenAICompatibleModels(
-      `${ATLAS_CLOUD_BASE_URL}/models`,
-      options.apiKey,
-    );
-  }
-
-  async getGenerativeTextModels(
-    options: FetchModelsOptions,
-  ): Promise<string[]> {
-    const fetched = await this.fetchModels(options);
-    return fetched.length > 0 ? fetched : [...ATLAS_CLOUD_MODELS];
-  }
-
-  async getTranscriptionModels(): Promise<string[]> {
-    return [];
+export class AtlasCloudModelProviderRepo extends GatewayModelProviderRepo {
+  constructor() {
+    super(ATLAS_CLOUD_BASE_URL, ATLAS_CLOUD_MODELS);
   }
 }
 

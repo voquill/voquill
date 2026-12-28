@@ -44,6 +44,7 @@ describe("getTranscribeAudioRepo", () => {
     "cheaperinference",
     "openllm",
     "atlascloud",
+    "xindu",
   ] as const)("refuses %s too", (provider) => {
     expect(getTranscribeAudioRepo(apiPrefs(provider)).repo).toBeInstanceOf(
       UnsupportedTranscribeAudioRepo,

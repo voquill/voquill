@@ -383,7 +383,7 @@ const getGenPrefsInternal = ({
     const provider = selectedApiKey?.provider;
     const noKeyRequired =
       provider === "ollama" || provider === "openai-compatible";
-    if (apiKey || noKeyRequired) {
+    if (apiKey?.trim() || noKeyRequired) {
       return {
         mode: "api",
         provider: provider ?? "groq",
