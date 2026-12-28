@@ -1,3 +1,5 @@
+import { Link } from "@mui/material";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import type { ReactNode } from "react";
 import type { ApiKeyProvider } from "@voquill/types";
 import {
@@ -19,6 +21,7 @@ import {
   openaiTestIntegration,
   openrouterTestIntegration,
   xaiTestIntegration,
+  xinduTestIntegration,
 } from "@voquill/voice-ai";
 import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
 import { FormattedMessage } from "react-intl";
@@ -86,6 +89,7 @@ const STANDARD_PROVIDERS: Record<
   string,
   {
     displayName: string;
+    keyUrl?: string;
     testFn: (args: { apiKey: string }) => Promise<boolean>;
   }
 > = {
@@ -111,6 +115,12 @@ const STANDARD_PROVIDERS: Record<
     testFn: (args) =>
       openllmTestIntegration({ ...args, customFetch: tauriFetch }),
   },
+  xindu: {
+    displayName: "Xindu",
+    keyUrl: "https://xindu.xyz",
+    testFn: (args) =>
+      xinduTestIntegration({ ...args, customFetch: tauriFetch }),
+  },
   atlascloud: {
     displayName: "Atlas Cloud",
     testFn: (args) =>
@@ -119,11 +129,21 @@ const STANDARD_PROVIDERS: Record<
 };
 
 function buildStandardConfig(provider: string): ProviderFormConfig {
-  const entry = STANDARD_PROVIDERS[provider]!;
+  const { displayName, keyUrl, testFn } = STANDARD_PROVIDERS[provider]!;
+  const helperText = keyUrl && (
+    <Link
+      component="button"
+      type="button"
+      variant="inherit"
+      onClick={() => openUrl(keyUrl)}
+    >
+      <FormattedMessage defaultMessage="Get API key" />
+    </Link>
+  );
   return {
-    displayName: entry.displayName,
-    fields: [API_KEY_FIELD],
-    testIntegration: standardTestConfig(entry.testFn),
+    displayName,
+    fields: [{ ...API_KEY_FIELD, helperText }],
+    testIntegration: standardTestConfig(testFn),
   };
 }
 

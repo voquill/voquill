@@ -224,7 +224,12 @@ export class OpenAICompatibleGenerateTextRepo extends BaseGenerateTextRepo {
   private model: string;
   private apiKey: string;
 
-  constructor(url: string, model: string, apiKey?: string) {
+  constructor(
+    url: string,
+    model: string,
+    apiKey?: string,
+    private readonly providerName = "OpenAI Compatible",
+  ) {
     super();
     this.baseUrl = url;
     this.model = model;
@@ -246,7 +251,7 @@ export class OpenAICompatibleGenerateTextRepo extends BaseGenerateTextRepo {
       text: response.text,
       metadata: {
         postProcessingMode: "api",
-        inferenceDevice: "API • OpenAI Compatible",
+        inferenceDevice: `API • ${this.providerName}`,
       },
     };
   }

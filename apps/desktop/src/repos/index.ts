@@ -2,6 +2,7 @@ import type { CloudModel } from "@voquill/functions";
 import type { ApiKeyProvider } from "@voquill/types";
 import { Nullable } from "@voquill/types";
 import { getRec } from "@voquill/utilities";
+import { XINDU_BASE_URL, XINDU_DEFAULT_MODEL } from "@voquill/voice-ai";
 import { getAppState } from "../store";
 import type { CalendarProvider } from "../types/calendar.types";
 import { getIsEnterpriseEnabled } from "../utils/enterprise.utils";
@@ -62,6 +63,7 @@ import {
   CerebrasModelProviderRepo,
   CheaperInferenceModelProviderRepo,
   AtlasCloudModelProviderRepo,
+  XinduModelProviderRepo,
   ClaudeModelProviderRepo,
   DeepgramModelProviderRepo,
   DeepSeekModelProviderRepo,
@@ -389,6 +391,13 @@ const getGenTextRepoInternal = ({
         prefs.apiKeyValue,
         prefs.postProcessingModel,
       );
+    } else if (prefs.provider === "xindu") {
+      repo = new OpenAICompatibleGenerateTextRepo(
+        XINDU_BASE_URL,
+        prefs.postProcessingModel || XINDU_DEFAULT_MODEL,
+        prefs.apiKeyValue,
+        "Xindu",
+      );
     } else if (prefs.provider === "atlascloud") {
       getLogger().verbose("Configuring Atlas Cloud repo for generate text");
       repo = new AtlasCloudGenerateTextRepo(
@@ -561,6 +570,8 @@ export const getModelProviderRepo = (
       return new CheaperInferenceModelProviderRepo();
     case "openllm":
       return new OpenLLMModelProviderRepo();
+    case "xindu":
+      return new XinduModelProviderRepo();
     case "atlascloud":
       return new AtlasCloudModelProviderRepo();
     case "deepseek":
